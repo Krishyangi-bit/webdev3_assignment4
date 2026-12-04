@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Connect</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- Sign in / sign up -->
+  <main id="auth-view" class="auth" hidden>
+    <div class="auth-card">
+      <h1 class="brand">Secure Connect</h1>
+      <p class="muted">Notes and team chat.</p>
+
+      <div class="segmented" role="tablist">
+        <button type="button" class="segment active" data-auth-tab="login">Sign in</button>
+        <button type="button" class="segment" data-auth-tab="signup">Create account</button>
+      </div>
+
+      <form id="login-form" class="stack" novalidate>
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
+
+      <form id="signup-form" class="stack" novalidate hidden>
+        <label>Username <input name="username" autocomplete="username" required minlength="3" maxlength="30"></label>
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" autocomplete="new-password" required minlength="6"></label>
+        <button class="btn btn-primary" type="submit">Create account</button>
+      </form>
+
+      <p id="auth-message" class="form-message" role="status"></p>
+    </div>
+  </main>
+
+  <!-- Signed-in application -->
+  <div id="app-view" class="app" hidden>
+    <header class="topbar">
+      <span class="brand">Secure Connect</span>
+      <nav class="tabs">
+        <button type="button" class="tab active" data-view="notes">Notes</button>
+        <button type="button" class="tab" data-view="chat">Chat</button>
+        <button type="button" class="tab" data-view="admin" data-admin-only hidden>Admin</button>
+      </nav>
+      <div class="account">
+        <span id="current-user"></span>
+        <span id="current-role" class="tag"></span>
+        <button type="button" id="logout-btn" class="btn btn-ghost">Sign out</button>
+      </div>
+    </header>
+
+    <!-- Notes -->
+    <section id="notes-view" class="view split">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h2>Notes</h2>
+          <button type="button" id="new-note-btn" class="btn">New</button>
+        </div>
+        <ul id="notes-list" class="list"></ul>
+      </aside>
+      <div class="panel">
+        <form id="note-form" class="note-editor" hidden>
+          <input name="title" class="note-title" placeholder="Title" maxlength="120" required>
+          <textarea name="content" class="note-content" placeholder="Write something..."></textarea>
+          <div class="row">
+            <span id="note-meta" class="muted small"></span>
+            <span class="spacer"></span>
+            <button type="button" id="delete-note-btn" class="btn btn-danger">Delete</button>
+            <button type="submit" class="btn btn-primary">Save</button>
+          </div>
+        </form>
+        <p id="notes-empty" class="empty">Select a note or create a new one.</p>
+      </div>
+    </section>
+
+    <!-- Chat -->
+    <section id="chat-view" class="view split" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-head"><h2>Rooms</h2></div>
+        <ul id="room-list" class="list"></ul>
+        <div class="sidebar-head"><h2>Online</h2></div>
+        <ul id="online-list" class="list compact"></ul>
+        <p id="socket-status" class="status small">Connecting...</p>
+      </aside>
+      <div class="panel chat">
+        <div class="chat-head">
+          <h2 id="room-title"></h2>
+        </div>
+        <ol id="messages" class="messages"></ol>
+        <p id="typing" class="typing small muted"></p>
+        <form id="chat-form" class="chat-form">
+          <input name="message" placeholder="Message" maxlength="500" autocomplete="off">
+          <button class="btn btn-primary" type="submit">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <section id="admin-view" class="view admin-panel" hidden>
+      <div class="stats">
+        <div><span id="stat-users" class="stat-value">0</span><span class="muted">Users</span></div>
+        <div><span id="stat-notes" class="stat-value">0</span><span class="muted">Notes</span></div>
+      </div>
+
+      <h2>Users</h2>
+      <table class="table">
+        <thead>
+          <tr><th>Username</th><th>Email</th><th>Role</th><th>Notes</th><th>Joined</th><th></th></tr>
+        </thead>
+        <tbody id="users-table"></tbody>
+      </table>
+
+      <h2>Activity <span class="muted small">(live)</span></h2>
+      <ul id="activity-list" class="activity"></ul>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
