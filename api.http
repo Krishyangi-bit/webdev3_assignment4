@@ -1,0 +1,74 @@
+# Requests for the VS Code "REST Client" extension (or copy them into Postman).
+# Run them top to bottom: login stores the access token used by the later requests.
+
+@base = http://localhost:5000/api
+
+### Sign up
+POST {{base}}/auth/signup
+Content-Type: application/json
+
+{
+  "username": "victor",
+  "email": "victor@example.com",
+  "password": "123456"
+}
+
+### Log in
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "victor@example.com",
+  "password": "123456"
+}
+
+@token = {{login.response.body.accessToken}}
+
+### Notes without a token -> 403 No token provided
+GET {{base}}/notes
+
+### Create a note
+POST {{base}}/notes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "My First Note",
+  "content": "This is my first note of web dev -III"
+}
+
+### List my notes
+GET {{base}}/notes
+Authorization: Bearer {{token}}
+
+### Update a note (replace the id)
+PUT {{base}}/notes/REPLACE_WITH_NOTE_ID
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "content": "Updated content"
+}
+
+### Delete a note (replace the id)
+DELETE {{base}}/notes/REPLACE_WITH_NOTE_ID
+Authorization: Bearer {{token}}
+
+### Current user
+GET {{base}}/auth/me
+Authorization: Bearer {{token}}
+
+### New access token from the refresh cookie (rotates the refresh token)
+POST {{base}}/auth/refresh
+
+### Admin only: list users (403 for normal users)
+GET {{base}}/admin/users
+Authorization: Bearer {{token}}
+
+### Admin only: recent activity from the EventEmitter
+GET {{base}}/admin/activity?limit=20
+Authorization: Bearer {{token}}
+
+### Log out
+POST {{base}}/auth/logout
