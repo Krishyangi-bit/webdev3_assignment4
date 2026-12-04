@@ -77,6 +77,13 @@ function collection(name) {
     deleteById(id) {
       return this.deleteWhere({ _id: id }) > 0;
     },
+    // Drops the oldest documents so at most `max` remain (for capped logs).
+    keepLatest(max) {
+      const list = docs();
+      if (list.length <= max) return;
+      load()[name] = list.slice(-max);
+      persist();
+    },
   };
 }
 

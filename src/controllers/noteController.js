@@ -1,5 +1,6 @@
 const Note = require('../models/noteModel');
 const { ROLES } = require('../models/userModel');
+const { appEvents, EVENTS } = require('../events/appEvents');
 const { validateNote } = require('../utils/validate');
 const HttpError = require('../utils/httpError');
 
@@ -10,6 +11,14 @@ function loadAccessibleNote(req) {
   const allowed = note && (note.owner === req.user.id || req.user.role === ROLES.ADMIN);
   if (!allowed) throw new HttpError(404, 'Note not found');
   return note;
+}
+
+function announce(type, req, note, verb) {
+  appEvents.publish(type, {
+    actor: req.user,
+    message: `${req.user.username} ${verb} note "${note.title}"`,
+    data: { note },
+  });
 }
 
 function list(req, res) {
@@ -25,6 +34,7 @@ function create(req, res) {
   if (error) throw new HttpError(400, error);
 
   const note = Note.create({ title: req.body.title, content: req.body.content, owner: req.user.id });
+  announce(EVENTS.NOTE_CREATED, req, note, 'created');
   res.status(201).json(note);
 }
 
@@ -34,12 +44,14 @@ function update(req, res) {
   if (error) throw new HttpError(400, error);
 
   const note = Note.update(existing._id, req.body);
+  announce(EVENTS.NOTE_UPDATED, req, note, 'updated');
   res.json(note);
 }
 
 function remove(req, res) {
   const note = loadAccessibleNote(req);
   Note.remove(note._id);
+  announce(EVENTS.NOTE_DELETED, req, note, 'deleted');
   res.json({ message: 'Note deleted', id: note._id });
 }
 

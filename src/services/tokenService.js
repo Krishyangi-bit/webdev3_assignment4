@@ -50,6 +50,7 @@ function consumeRefreshToken(token) {
     revokeAllForUser(payload.sub);
     const error = new Error('Refresh token reuse detected');
     error.name = 'RefreshReuseError';
+    error.userId = payload.sub;
     throw error;
   }
 
@@ -61,6 +62,9 @@ function revokeRefreshToken(token) {
   const payload = jwt.decode(token);
   if (payload?.jti) refreshTokens.deleteWhere({ jti: payload.jti });
 }
+
+// Reads the user id from a token without trusting it for authorization.
+const decodeSubject = (token) => jwt.decode(token)?.sub ?? null;
 
 function revokeAllForUser(userId) {
   return refreshTokens.deleteWhere({ userId });
@@ -78,5 +82,6 @@ module.exports = {
   consumeRefreshToken,
   revokeRefreshToken,
   revokeAllForUser,
+  decodeSubject,
   ttlToMs,
 };

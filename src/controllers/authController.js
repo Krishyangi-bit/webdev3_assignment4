@@ -1,5 +1,6 @@
 const User = require('../models/userModel');
 const tokens = require('../services/tokenService');
+const { appEvents, EVENTS } = require('../events/appEvents');
 const { parseCookies, tokenCookieOptions } = require('../utils/cookies');
 const { validateSignup, validateLogin } = require('../utils/validate');
 const HttpError = require('../utils/httpError');
@@ -31,6 +32,11 @@ async function signup(req, res) {
   if (User.findByUsername(username)) throw new HttpError(409, 'Username is already taken');
 
   const user = await User.create({ username, email, password });
+  appEvents.publish(EVENTS.USER_REGISTERED, {
+    actor: User.toPublic(user),
+    message: `${user.username} signed up as ${user.role}`,
+  });
+
   res.status(201).json({
     message: 'User registered',
     id: user._id,
@@ -47,6 +53,11 @@ async function login(req, res) {
   if (!user) throw new HttpError(401, 'Invalid email or password');
 
   const accessToken = startSession(res, user);
+  appEvents.publish(EVENTS.USER_LOGGED_IN, {
+    actor: User.toPublic(user),
+    message: `${user.username} logged in`,
+  });
+
   res.json({ message: 'Login successful', accessToken, user: User.toPublic(user) });
 }
 
@@ -57,7 +68,13 @@ function refresh(req, res) {
   let userId;
   try {
     userId = tokens.consumeRefreshToken(token);
-  } catch {
+  } catch (err) {
+    if (err.name === 'RefreshReuseError') {
+      appEvents.publish(EVENTS.TOKEN_REUSE_DETECTED, {
+        message: 'Refresh token reuse detected; sessions revoked',
+        data: { userId: err.userId },
+      });
+    }
     clearSession(res);
     throw new HttpError(401, 'Invalid or expired refresh token');
   }
@@ -74,7 +91,16 @@ function refresh(req, res) {
 
 function logout(req, res) {
   const token = parseCookies(req.headers.cookie)[REFRESH_COOKIE];
-  if (token) tokens.revokeRefreshToken(token);
+  if (token) {
+    tokens.revokeRefreshToken(token);
+    const user = User.findById(tokens.decodeSubject(token));
+    if (user) {
+      appEvents.publish(EVENTS.USER_LOGGED_OUT, {
+        actor: User.toPublic(user),
+        message: `${user.username} logged out`,
+      });
+    }
+  }
   clearSession(res);
   res.json({ message: 'Logged out' });
 }
@@ -82,6 +108,10 @@ function logout(req, res) {
 function logoutAll(req, res) {
   const sessions = tokens.revokeAllForUser(req.user.id);
   clearSession(res);
+  appEvents.publish(EVENTS.USER_LOGGED_OUT, {
+    actor: req.user,
+    message: `${req.user.username} logged out from all devices`,
+  });
   res.json({ message: 'Logged out from all devices', sessions });
 }
 
