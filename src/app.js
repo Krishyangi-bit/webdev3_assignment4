@@ -3,6 +3,7 @@ const path = require('path');
 const express = require('express');
 const config = require('./config/env');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
@@ -13,6 +14,8 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', env: config.env, uptime: Math.round(process.uptime()) });
 });
+
+app.use('/api/auth', authRoutes);
 
 app.use('/api', notFound);
 app.use(errorHandler);
