@@ -21,6 +21,11 @@ function registerEventListeners() {
   appEvents.on(EVENTS.TOKEN_REUSE_DETECTED, ({ userId }) => {
     console.warn(`[security] refresh token reuse for user ${userId}; all sessions revoked`);
   });
+
+  // 4. Chat transcript on the server console.
+  appEvents.on(EVENTS.CHAT_MESSAGE, ({ room, user, text }) => {
+    console.log(`[${room}] ${user.username}: ${text}`);
+  });
 }
 
 const recentActivity = (limit = 50) => activity.find().slice(-limit).reverse();
